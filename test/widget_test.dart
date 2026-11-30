@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'package:rutasegura/core/network/api_error.dart';
 import 'package:rutasegura/core/storage/token_storage.dart';
+import 'package:rutasegura/iam/domain/model/driver.dart';
 import 'package:rutasegura/main.dart';
 
 import 'support/fakes.dart';
@@ -80,6 +81,50 @@ void main() {
 
     expect(find.text('Tu empresa aún no completó tu registro.'), findsOneWidget);
     expect(find.text('Reintentar'), findsOneWidget);
+  });
+
+  testWidgets('Perfil muestra las rutas nuevas sin cerrar sesión: al volver a '
+      'la pestaña y al deslizar', (tester) async {
+    _usePhoneScreen(tester);
+    final roster = FakeRosterApi();
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: fakeBackend(roster: roster),
+        child: const RutaSeguraDriverApp(),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Perfil'));
+    await tester.pumpAndSettle();
+    expect(find.text('Ruta 7'), findsNothing);
+
+    DriverRoute route(String id, String name) => DriverRoute(
+          id: id,
+          name: name,
+          direction: 'PICKUP',
+          status: 'ACTIVE',
+          departureTime: '07:10',
+          operatingDays: const ['Monday'],
+        );
+
+    await tester.tap(find.text('Inicio'));
+    await tester.pumpAndSettle();
+    roster.addedRoutes.add(route('r2', 'Ruta 7'));
+    await tester.tap(find.text('Perfil'));
+    await tester.pumpAndSettle();
+    expect(find.text('Ruta 7'), findsOneWidget);
+
+    roster.addedRoutes.add(route('r3', 'Ruta 9'));
+    await tester.fling(find.text('Licencia'), const Offset(0, 400), 1000);
+    await tester.pumpAndSettle();
+    expect(find.text('Ruta 9'), findsOneWidget);
+
+    // Si la recarga falla, no se pierde lo que ya se veía.
+    roster.error = const ApiError(kind: ApiErrorKind.network);
+    await tester.fling(find.text('Licencia'), const Offset(0, 400), 1000);
+    await tester.pumpAndSettle();
+    expect(find.text('Ruta 9'), findsOneWidget);
+    expect(find.textContaining('No pudimos actualizar'), findsOneWidget);
   });
 
   testWidgets('Sin sesión muestra el login; ingresar lleva a Inicio y cerrar '

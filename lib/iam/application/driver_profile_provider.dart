@@ -8,8 +8,9 @@ import 'session_controller.dart';
 Duration? _noRetry(int retryCount, Object error) => null;
 
 /// Perfil del conductor: Roster (datos, vehículos, rutas) + nombre de la
-/// empresa. Se recarga solo si cambia la cuenta; `ref.invalidate` para
-/// reintentar.
+/// empresa. Se recarga solo si cambia la cuenta; para pedir datos nuevos hay
+/// que usar `ref.invalidate` (lo hacen la pestaña Perfil, el gesto de
+/// deslizar, el regreso a la app y las notificaciones).
 final driverProfileProvider = FutureProvider.autoDispose<DriverProfile>(retry: _noRetry, (ref) async {
   final session = ref.watch(sessionControllerProvider);
   if (session is! SessionActive) throw StateError('Sin sesión activa');
