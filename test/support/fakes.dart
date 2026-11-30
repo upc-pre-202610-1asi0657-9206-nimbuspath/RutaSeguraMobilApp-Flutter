@@ -70,7 +70,11 @@ class FakeIamApi implements IamApi {
 class FakeRosterApi implements RosterApi {
   FakeRosterApi({this.error});
 
-  final ApiError? error;
+  ApiError? error;
+
+  /// Rutas asignadas además de la inicial, como si la empresa las agregara
+  /// con la app abierta.
+  final addedRoutes = <DriverRoute>[];
 
   @override
   Future<DriverRecord> me() async {
@@ -97,8 +101,8 @@ class FakeRosterApi implements RosterApi {
   ];
 
   @override
-  Future<List<DriverRoute>> routes() async => const [
-    DriverRoute(
+  Future<List<DriverRoute>> routes() async => [
+    const DriverRoute(
       id: 'r1',
       name: 'Ruta 3',
       direction: 'PICKUP',
@@ -106,6 +110,7 @@ class FakeRosterApi implements RosterApi {
       departureTime: '06:40',
       operatingDays: ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday'],
     ),
+    ...addedRoutes,
   ];
 }
 

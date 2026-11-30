@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/network/connectivity.dart';
 import '../../core/router/app_router.dart';
+import '../../iam/application/driver_profile_provider.dart';
 import '../../iam/application/session_controller.dart';
 import '../../trip_execution/application/agenda_provider.dart';
 import '../../stakeholder/application/students_repository.dart';
@@ -107,6 +108,7 @@ class _DriverNotificationBridgeState
       }
       ref.invalidate(agendaProvider);
       ref.invalidate(studentsProvider);
+      ref.invalidate(driverProfileProvider);
       await _refresh();
     } catch (_) {
       /* Revoked, stale or foreign hints never display content. */

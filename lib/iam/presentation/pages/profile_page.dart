@@ -17,6 +17,13 @@ import '../../domain/model/driver.dart';
 class ProfilePage extends ConsumerWidget {
   const ProfilePage({super.key});
 
+  Future<void> _refresh(WidgetRef ref) async {
+    ref.invalidate(driverProfileProvider);
+    await ref
+        .read(driverProfileProvider.future)
+        .then((_) {}, onError: (_) {});
+  }
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final profile = ref.watch(driverProfileProvider);
@@ -25,41 +32,52 @@ class ProfilePage extends ConsumerWidget {
 
     return SafeArea(
       bottom: false,
-      child: ListView(
-        padding: const EdgeInsets.fromLTRB(22, 20, 22, 28),
-        children: [
-          if (user != null)
-            _Header(
-              initials: user.initials,
-              name: user.fullName,
-              company: profile.value?.organizationName,
-            ),
-          ...switch (profile) {
-            AsyncData(:final value) => _content(value),
-            AsyncError(:final error) => [
-                _ErrorBox(
-                  message: error is ApiError
-                      ? error.userMessage
-                      : 'No pudimos cargar tu perfil.',
-                  onRetry: () => ref.invalidate(driverProfileProvider),
-                ),
-              ],
-            _ => const [
+      child: RefreshIndicator(
+        onRefresh: () => _refresh(ref),
+        child: ListView(
+          physics: const AlwaysScrollableScrollPhysics(),
+          padding: const EdgeInsets.fromLTRB(22, 20, 22, 28),
+          children: [
+            if (user != null)
+              _Header(
+                initials: user.initials,
+                name: user.fullName,
+                company: profile.value?.organizationName,
+              ),
+            // Con datos a la vista no se vuelve al spinner ni se borran al
+            // recargar: se sigue mostrando lo que hay.
+            if (profile.hasValue) ...[
+              if (profile.hasError && !profile.isLoading)
                 Padding(
-                  padding: EdgeInsets.symmetric(vertical: 48),
-                  child: Center(child: CircularProgressIndicator()),
+                  padding: const EdgeInsets.only(top: 16),
+                  child: Text(
+                    'No pudimos actualizar: se muestra lo último cargado.',
+                    style: AppText.caption.copyWith(color: AppColors.warning),
+                  ),
                 ),
-              ],
-          },
-          const SizedBox(height: 22),
-          AppButton(
-            label: 'Cerrar sesión',
-            variant: AppButtonVariant.dangerText,
-            fontSize: 17,
-            onPressed: () =>
-                ref.read(sessionControllerProvider.notifier).signOut(),
-          ),
-        ],
+              ..._content(profile.requireValue),
+            ] else if (profile.hasError)
+              _ErrorBox(
+                message: profile.error is ApiError
+                    ? (profile.error as ApiError).userMessage
+                    : 'No pudimos cargar tu perfil.',
+                onRetry: () => ref.invalidate(driverProfileProvider),
+              )
+            else
+              const Padding(
+                padding: EdgeInsets.symmetric(vertical: 48),
+                child: Center(child: CircularProgressIndicator()),
+              ),
+            const SizedBox(height: 22),
+            AppButton(
+              label: 'Cerrar sesión',
+              variant: AppButtonVariant.dangerText,
+              fontSize: 17,
+              onPressed: () =>
+                  ref.read(sessionControllerProvider.notifier).signOut(),
+            ),
+          ],
+        ),
       ),
     );
   }

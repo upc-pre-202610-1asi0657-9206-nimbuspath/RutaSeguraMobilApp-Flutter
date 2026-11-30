@@ -1,23 +1,50 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../core/theme/app_colors.dart';
 import '../core/theme/app_typography.dart';
+import '../iam/application/driver_profile_provider.dart';
 import '../iam/presentation/pages/profile_page.dart';
 import '../trip_execution/presentation/pages/home_page.dart';
 
 /// Contenedor principal con la barra inferior "Inicio / Perfil".
-class MainShell extends StatefulWidget {
+class MainShell extends ConsumerStatefulWidget {
   const MainShell({super.key, this.initialIndex = 0});
   final int initialIndex;
 
   @override
-  State<MainShell> createState() => _MainShellState();
+  ConsumerState<MainShell> createState() => _MainShellState();
 }
 
-class _MainShellState extends State<MainShell> {
+class _MainShellState extends ConsumerState<MainShell> {
+  static const _profileTab = 1;
+
   late int _index = widget.initialIndex;
+  late final AppLifecycleListener _lifecycle;
+
+  @override
+  void initState() {
+    super.initState();
+    // La empresa pudo cambiar rutas o vehículo con la app en segundo plano.
+    _lifecycle = AppLifecycleListener(onResume: _refreshProfile);
+  }
+
+  @override
+  void dispose() {
+    _lifecycle.dispose();
+    super.dispose();
+  }
+
+  void _refreshProfile() => ref.invalidate(driverProfileProvider);
+
+  /// [IndexedStack] mantiene Perfil montado, así que sus datos no se vuelven
+  /// a pedir solos: se recargan cada vez que se entra a la pestaña.
+  void _select(int index) {
+    if (index == _profileTab && _index != _profileTab) _refreshProfile();
+    setState(() => _index = index);
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -33,13 +60,13 @@ class _MainShellState extends State<MainShell> {
         body: IndexedStack(
           index: _index,
           children: [
-            HomePage(onAvatarTap: () => setState(() => _index = 1)),
+            HomePage(onAvatarTap: () => _select(_profileTab)),
             const ProfilePage(),
           ],
         ),
         bottomNavigationBar: _BottomBar(
           index: _index,
-          onChanged: (i) => setState(() => _index = i),
+          onChanged: _select,
         ),
       ),
     );
